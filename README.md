@@ -35,7 +35,7 @@ To try sharing locally, run both commands above and open the client URL. The pag
 
 Each room allows two browser connections, not two authenticated identities; each tab uses one slot. The panel shows 1/2 or 2/2 connected. A third visitor sees a full-session message and can retry after someone leaves or start a new pool. Disconnecting releases a slot; a heartbeat also removes broken connections. Empty rooms are deleted. Rooms are held in memory and reset when the server restarts; refresh to reconnect.
 
-Ripple actions and object positions are shared; exact wave states are not synchronized. Hosted deployment and visual testing still need completion. Localhost invite links work only on the same computer; sharing across devices requires the published client and server.
+Ripple actions and object positions are shared; exact wave states are not synchronized. The Render server URL is configured in `source/client/.env.production`. Localhost invite links work only on the same computer; use the published GitHub Pages session link for separate laptops. Final published deployment must still be tested across devices.
 
 ### Check the two-person limit
 
@@ -44,9 +44,9 @@ Ripple actions and object positions are shared; exact wave states are not synchr
 3. Close one admitted window, then retry in the third: it joins.
 4. Start a new pool: its ripples stay separate from the first session.
 
-## Hosting setup still to complete
+## Hosting setup
 
-The assignment calls for a server on Render and a client on GitHub Pages. Set `VITE_SERVER_URL` to the Render server's `wss://` URL before building the client. The local connection uses `ws://127.0.0.1:3000/`. Hosted deployment and asset paths still need verification.
+The server is hosted at https://assignment4-lab.onrender.com/. `source/client/.env.production` sets `VITE_SERVER_URL=wss://assignment4-lab.onrender.com/` for production builds. The GitHub Pages workflow builds the client with the repository name as its base path. Texture images and GLB model paths use that base. Local development still connects to `ws://127.0.0.1:3000/`. After pushing these files, verify the GitHub Pages deployment and share its session invite URL (not the Render server URL).
 
 ## Resources and process
 
