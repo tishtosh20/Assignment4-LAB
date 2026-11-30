@@ -1,26 +1,26 @@
+/* Compact 3D picker. Preview card sizing also determines the scissor rectangles. */
 #model-panel {
   position: fixed;
-  left: 16px;
+  left: 12px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 10000;
   box-sizing: border-box;
-  width: 148px;
-  max-height: calc(100dvh - 32px);
-  padding: 12px;
+  width: 104px;
+  max-height: calc(100dvh - 24px);
+  padding: 8px;
   border: 1px solid #bcd5f044;
-  border-radius: 18px;
+  border-radius: 0;
   background: #101b30ed;
-  box-shadow: 0 12px 35px #0004;
   color: #edf3ff;
   font:
-    12px/1.4 georgia,
+    11px/1.35 Georgia,
     serif;
 }
 #model-panel h2 {
-  margin: 0 0 9px;
+  margin: 0 0 7px;
   text-align: center;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
 }
 #model-panel .model-panel-canvas {
@@ -33,20 +33,29 @@
 }
 #model-panel .model-card {
   display: block;
+  box-sizing: border-box;
   width: 100%;
+  margin: 0 0 6px;
+  padding: 3px 3px 6px;
+  border: 1px solid #ffffff22;
+  border-radius: 0;
+  background: #ffffff08;
   color: inherit;
   font: inherit;
-  cursor: pointer;
-  margin: 0 0 8px;
-  padding: 4px 4px 8px;
-  border: 2px solid #ffffff15;
-  border-radius: 11px;
-  background: #ffffff08;
   text-align: center;
+  cursor: pointer;
+}
+#model-panel .model-card:hover {
+  background: #ffffff15;
+  border-color: #c0daff66;
+}
+#model-panel .model-card:focus-visible {
+  outline: 2px solid #c0daff;
+  outline-offset: 2px;
 }
 #model-panel .model-preview {
   position: relative;
-  height: min(100px, 17dvh);
+  height: clamp(32px, 11dvh, 64px);
   cursor: grab;
   touch-action: none;
 }
@@ -61,21 +70,18 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: 10px;
+  font-size: 9px;
 }
 #model-panel .model-panel-hint {
   margin: 3px 0 0;
   color: #becfe3;
   text-align: center;
-  font-size: 10px;
+  font-size: 9px;
 }
 @media (max-width: 600px) {
   #model-panel {
     left: 8px;
-    width: 112px;
-    padding: 8px;
+    width: 92px;
+    padding: 6px;
   }
 }
-
-#model-panel .model-card:hover { background: #ffffff15; border-color: #c0daff66; }
-#model-panel .model-card:focus-visible { outline: 2px solid #c0daff; outline-offset: 2px; }

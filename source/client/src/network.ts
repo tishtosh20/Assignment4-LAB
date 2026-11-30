@@ -1,7 +1,9 @@
+/** Browser connection: session invitations, status, and shared JSON messages. */
 import type { SharedFloat, ObjectAction } from "./sharedTypes";
 // Only sockets admitted by the server may send shared interactions.
 const admittedSockets = new WeakSet<WebSocket>();
 
+/** Build the invitation/status interface without coupling it to the 3D scene. */
 function createSessionPanel(session: string) {
   const panel = document.createElement("aside");
   panel.id = "session-panel";
@@ -46,7 +48,9 @@ function createSessionPanel(session: string) {
   panel.append(title, status, label, copy, retry, newSession);
   panel.title = `Session: ${session}`;
   document.body.append(panel);
-  return (text: string) => { status.textContent = text; };
+  return (text: string) => {
+    status.textContent = text;
+  };
 }
 
 // The URL identifies a room; no account or password is needed.
@@ -57,6 +61,7 @@ export function connectToServer(
   onObjectError: (message: string) => void,
   onPhysicsRole: (isHost: boolean, epoch: number) => void,
   onPointers: (pointers: { x: number; z: number }[]) => void,
+  onWaterSwipe: () => void,
 ): WebSocket | null {
   const pageURL = new URL(window.location.href);
   let session = pageURL.searchParams.get("session");
@@ -66,6 +71,7 @@ export function connectToServer(
     window.history.replaceState(null, "", pageURL);
   }
   const setStatus = createSessionPanel(session);
+  // Local development and the published GitHub Pages site use different servers.
   const serverURL = import.meta.env.DEV
     ? "ws://127.0.0.1:3000/"
     : import.meta.env.VITE_SERVER_URL;
@@ -80,9 +86,12 @@ export function connectToServer(
   const socket = new WebSocket(connectionURL);
   let rejected = false;
 
+  // A visible partner can take over physics when this tab goes into the background.
   const reportVisibility = () => {
     if (socket.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify({ type: "visibility", visible: !document.hidden }));
+      socket.send(
+        JSON.stringify({ type: "visibility", visible: !document.hidden }),
+      );
     }
   };
   document.addEventListener("visibilitychange", reportVisibility);
@@ -97,13 +106,29 @@ export function connectToServer(
       if (message.type === "welcome") {
         if (message.protocolVersion !== 2) {
           rejected = true;
-          setStatus("Server needs restart: stop it with Control+C, then run npm run server.");
+          setStatus(
+            "Server needs restart: stop it with Control+C, then run npm run server.",
+          );
           socket.close();
           return;
         }
         admittedSockets.add(socket);
         onConnection(true);
-      } else if (message.type === "pointers" && Array.isArray(message.pointers)) {
+      } else if (
+        message.type === "water_swipe" &&
+        admittedSockets.has(socket) &&
+        Number.isFinite(message.x) &&
+        Number.isFinite(message.z) &&
+        message.x >= 0 &&
+        message.x <= 1 &&
+        message.z >= 0 &&
+        message.z <= 1
+      ) {
+        onWaterSwipe();
+      } else if (
+        message.type === "pointers" &&
+        Array.isArray(message.pointers)
+      ) {
         onPointers(message.pointers);
       } else if (message.type === "physics_role") {
         onPhysicsRole(message.isHost === true, message.epoch);
@@ -112,19 +137,28 @@ export function connectToServer(
       } else if (message.type === "object_error") {
         onObjectError(String(message.message));
       } else if (message.type === "presence") {
-        setStatus(message.count === 2
-          ? "2/2 connected — your partner is here."
-          : "1/2 connected — invite your partner.");
+        setStatus(
+          message.count === 2
+            ? "2/2 connected — your partner is here."
+            : "1/2 connected — invite your partner.",
+        );
       } else if (message.type === "session_full") {
         rejected = true;
-        setStatus("Session full (2/2). Retry when someone leaves, or start a new pool.");
+        setStatus(
+          "Session full (2/2). Retry when someone leaves, or start a new pool.",
+        );
       } else if (message.type === "invalid_session") {
         rejected = true;
         setStatus("Invalid session link. Start a new pool.");
       } else if (
-        message.type === "ripple" && admittedSockets.has(socket) &&
-        Number.isFinite(message.x) && Number.isFinite(message.z) &&
-        message.x >= 0 && message.x <= 1 && message.z >= 0 && message.z <= 1
+        message.type === "ripple" &&
+        admittedSockets.has(socket) &&
+        Number.isFinite(message.x) &&
+        Number.isFinite(message.z) &&
+        message.x >= 0 &&
+        message.x <= 1 &&
+        message.z >= 0 &&
+        message.z <= 1
       ) {
         onRipple(message.x, message.z);
       }
@@ -138,7 +172,8 @@ export function connectToServer(
     onPhysicsRole(false, 0);
     onPointers([]);
     onConnection(false);
-    if (!rejected) setStatus("Disconnected — ripples are local only. Retry to rejoin.");
+    if (!rejected)
+      setStatus("Disconnected — ripples are local only. Retry to rejoin.");
   });
   socket.addEventListener("error", () => {
     if (!rejected) setStatus("Unable to connect. Check the server and retry.");
@@ -153,7 +188,11 @@ export function sendRipple(socket: WebSocket | null, x: number, z: number) {
   }
 }
 
-export function sendObjectAction(socket: WebSocket | null, action: ObjectAction) {
+/** Forward requests only after the server has admitted this browser to a room. */
+export function sendObjectAction(
+  socket: WebSocket | null,
+  action: ObjectAction,
+) {
   if (socket?.readyState === WebSocket.OPEN && admittedSockets.has(socket)) {
     socket.send(JSON.stringify(action));
   }

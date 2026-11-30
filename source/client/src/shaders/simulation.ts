@@ -1,3 +1,4 @@
+/** GPU height/velocity update shaders adapted from idootop/webgl2-water. */
 export const dropFragmentShader = `
   const float PI = 3.141592653589793;
   uniform sampler2D textureMap;

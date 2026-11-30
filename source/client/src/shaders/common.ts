@@ -1,3 +1,4 @@
+/** Shared GLSL lighting/intersection helpers adapted from idootop/webgl2-water. */
 export const helperFunctions = `
   const float IOR_AIR = 1.0;
   const float IOR_WATER = 1.333;

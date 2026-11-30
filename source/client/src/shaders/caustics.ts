@@ -1,3 +1,4 @@
+/** Refracted-light patterns (caustics), adapted from idootop/webgl2-water. */
 import { helperFunctions } from "./common";
 
 export const causticsVertexShader =

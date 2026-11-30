@@ -1,3 +1,4 @@
+// Retained class-template example. The active page loads src/main.ts instead.
 // Here's a basic React-based project
 import { createRoot } from "react-dom/client";
 

@@ -1,3 +1,4 @@
+/** Three interactive model previews; clicking requests an object from the server. */
 import * as THREE from "three";
 import type { FloatType } from "./sharedTypes";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -23,8 +24,13 @@ export function createModelPanel(addObject: (kind: FloatType) => void) {
   document.body.append(panel);
 
   const loader = new GLTFLoader();
-  const previews: { slot: HTMLElement; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
-    turntable: THREE.Group; dragging: boolean }[] = [];
+  const previews: {
+    slot: HTMLElement;
+    scene: THREE.Scene;
+    camera: THREE.PerspectiveCamera;
+    turntable: THREE.Group;
+    dragging: boolean;
+  }[] = [];
 
   for (const item of [
     { name: "Duck", file: "duck.glb", kind: "duck" as const },
@@ -34,7 +40,10 @@ export function createModelPanel(addObject: (kind: FloatType) => void) {
     const card = document.createElement("button");
     card.className = "model-card";
     card.type = "button";
-    card.setAttribute("aria-label", `Add ${item.name.toLowerCase()} to shared pool`);
+    card.setAttribute(
+      "aria-label",
+      `Add ${item.name.toLowerCase()} to shared pool`,
+    );
     const slot = document.createElement("div");
     slot.className = "model-preview";
     slot.setAttribute("role", "img");
@@ -71,13 +80,19 @@ export function createModelPanel(addObject: (kind: FloatType) => void) {
     let startX = 0;
     let moved = false;
     card.addEventListener("click", () => {
-      if (moved) { moved = false; return; }
-      if (!connected) { hint.textContent = "Connect to add objects"; return; }
+      if (moved) {
+        moved = false;
+        return;
+      }
+      if (!connected) {
+        hint.textContent = "Connect to add objects";
+        return;
+      }
       if (slot.dataset.loaded !== "true") return;
       addObject(item.kind);
       hint.textContent = "Added — both people can drag it";
     });
-    slot.addEventListener("pointerdown", event => {
+    slot.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       preview.dragging = true;
       lastX = event.clientX;
@@ -85,36 +100,43 @@ export function createModelPanel(addObject: (kind: FloatType) => void) {
       moved = false;
       slot.setPointerCapture(event.pointerId);
     });
-    slot.addEventListener("pointermove", event => {
+    slot.addEventListener("pointermove", (event) => {
       if (!preview.dragging) return;
       if (Math.abs(event.clientX - startX) > 5) moved = true;
       turntable.rotation.y += (event.clientX - lastX) * 0.02;
       lastX = event.clientX;
     });
     for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
-      slot.addEventListener(event, () => { preview.dragging = false; });
+      slot.addEventListener(event, () => {
+        preview.dragging = false;
+      });
     }
 
-    loader.load(import.meta.env.BASE_URL + item.file, gltf => {
-      const model = gltf.scene;
-      const bounds = new THREE.Box3().setFromObject(model);
-      const size = bounds.getSize(new THREE.Vector3());
-      const largest = Math.max(size.x, size.y, size.z);
-      if (!Number.isFinite(largest) || largest <= 0) {
+    loader.load(
+      import.meta.env.BASE_URL + item.file,
+      (gltf) => {
+        const model = gltf.scene;
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        const largest = Math.max(size.x, size.y, size.z);
+        if (!Number.isFinite(largest) || largest <= 0) {
+          status.textContent = "Preview unavailable";
+          return;
+        }
+        model.position.sub(bounds.getCenter(new THREE.Vector3()));
+        const fit = new THREE.Group();
+        fit.add(model);
+        fit.scale.setScalar(1.8 / largest);
+        turntable.add(fit);
+        status.remove();
+        slot.dataset.loaded = "true";
+      },
+      undefined,
+      (error) => {
         status.textContent = "Preview unavailable";
-        return;
-      }
-      model.position.sub(bounds.getCenter(new THREE.Vector3()));
-      const fit = new THREE.Group();
-      fit.add(model);
-      fit.scale.setScalar(1.8 / largest);
-      turntable.add(fit);
-      status.remove();
-      slot.dataset.loaded = "true";
-    }, undefined, error => {
-      status.textContent = "Preview unavailable";
-      console.error(`Could not load ${item.name} preview:`, error);
-    });
+        console.error(`Could not load ${item.name} preview:`, error);
+      },
+    );
   }
   const hint = document.createElement("p");
   hint.className = "model-panel-hint";
@@ -127,11 +149,17 @@ export function createModelPanel(addObject: (kind: FloatType) => void) {
   function draw(time: number) {
     requestAnimationFrame(draw);
     if (document.hidden || time - previousTime < 33) return;
-    const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.1) : 0;
+    const delta = previousTime
+      ? Math.min((time - previousTime) / 1000, 0.1)
+      : 0;
     previousTime = time;
     const bounds = panel.getBoundingClientRect();
-    if (renderer.domElement.width !== Math.round(bounds.width * renderer.getPixelRatio()) ||
-        renderer.domElement.height !== Math.round(bounds.height * renderer.getPixelRatio())) {
+    if (
+      renderer.domElement.width !==
+        Math.round(bounds.width * renderer.getPixelRatio()) ||
+      renderer.domElement.height !==
+        Math.round(bounds.height * renderer.getPixelRatio())
+    ) {
       renderer.setSize(bounds.width, bounds.height, false);
     }
     for (const preview of previews) {
@@ -143,7 +171,8 @@ export function createModelPanel(addObject: (kind: FloatType) => void) {
       renderer.clear();
       preview.camera.aspect = rect.width / rect.height;
       preview.camera.updateProjectionMatrix();
-      if (!reducedMotion.matches && !preview.dragging) preview.turntable.rotation.y += delta * 0.35;
+      if (!reducedMotion.matches && !preview.dragging)
+        preview.turntable.rotation.y += delta * 0.35;
       renderer.render(preview.scene, preview.camera);
     }
   }
@@ -151,8 +180,12 @@ export function createModelPanel(addObject: (kind: FloatType) => void) {
   return {
     setConnected(value: boolean) {
       connected = value;
-      hint.textContent = value ? "Click to add · drag preview to rotate" : "Connect to add objects";
+      hint.textContent = value
+        ? "Click to add · drag preview to rotate"
+        : "Connect to add objects";
     },
-    showMessage(message: string) { hint.textContent = message; },
+    showMessage(message: string) {
+      hint.textContent = message;
+    },
   };
 }

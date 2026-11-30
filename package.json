@@ -3,7 +3,9 @@
   "scripts": {
     "server": "node source/server/main.js",
     "client": "vite serve source/client",
-    "build": "vite build source/client --base=${BaseName:-/}"
+    "build": "vite build source/client --base=${BaseName:-/}",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && node --check source/server/main.js"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

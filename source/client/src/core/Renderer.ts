@@ -1,3 +1,7 @@
+/**
+ * Pool/water renderer adapted from idootop/webgl2-water, based on Evan Wallace.
+ * Combines custom shaders, lighting, and an offscreen pass for submerged models.
+ */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Water } from "./Water";
@@ -46,7 +50,7 @@ export class Renderer {
   duckPosition: THREE.Vector3 = new THREE.Vector3();
   duckQuaternion: THREE.Quaternion = new THREE.Quaternion();
 
-  // 渲染纹理 Render Targets
+  // Offscreen render targets
   duckRefractionTex: THREE.WebGLRenderTarget;
   resolution: THREE.Vector2 = new THREE.Vector2();
 
@@ -73,7 +77,7 @@ export class Renderer {
       magFilter: THREE.LinearFilter,
     });
 
-    // 鸭子折射纹理 (用于水下透视)
+    // Floating-model texture used for the underwater refraction pass.
     this.duckRefractionTex = new THREE.WebGLRenderTarget(1024, 1024, {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
@@ -101,7 +105,7 @@ export class Renderer {
         poolHeight: { value: this.poolHeight },
         wallHeight: { value: this.wallHeight },
         poolSize: { value: poolSizeVal },
-        duckRefraction: { value: this.duckRefractionTex.texture }, // 传入折射纹理
+        duckRefraction: { value: this.duckRefractionTex.texture }, // Offscreen models seen through the water.
         resolution: { value: this.resolution },
       },
       vertexShader: waterVertexShader,
@@ -252,31 +256,30 @@ export class Renderer {
     renderer.setRenderTarget(null);
   }
 
-  // 渲染折射纹理 (从主相机视角渲染鸭子)
+  // Render floating models from the main camera into a transparent texture.
   renderDuckRefraction(renderer: THREE.WebGLRenderer, camera: THREE.Camera) {
-
-    // 隐藏遮挡物 (水面) 和 背景 (Cube)
-    // Cube是BackSide，如果隐藏了背景就是黑/透明的，利于混合
+    // Hide the water and pool background so only models enter this texture.
+    // A transparent background lets the water shader composite those models.
     const oldVisible = {
       water: this.waterMesh.visible,
       cube: this.cubeMesh.visible,
       sphere: this.sphereMesh.visible,
     };
 
-    // 隐藏遮挡物，只渲染鸭子
+    // Draw the models without the occluding water or pool.
     this.waterMesh.visible = false;
     this.cubeMesh.visible = false;
     this.sphereMesh.visible = false;
 
     renderer.setRenderTarget(this.duckRefractionTex);
-    renderer.setClearColor(0x000000, 0); // 透明清除
+    renderer.setClearColor(0x000000, 0); // Clear to transparent.
     renderer.clear();
 
     renderer.render(this.scene, camera);
 
     renderer.setRenderTarget(null);
 
-    // 恢复可见性
+    // Restore scene visibility before the final pass.
     this.waterMesh.visible = oldVisible.water;
     this.cubeMesh.visible = oldVisible.cube;
     this.sphereMesh.visible = oldVisible.sphere;
@@ -292,17 +295,17 @@ export class Renderer {
       this.duckMesh.position.copy(this.duckPosition);
       this.duckMesh.quaternion.copy(this.duckQuaternion);
 
-      // 渲染折射 (用于透过水面看鸭子身体)
+      // Submerged model parts are composited by the water shader.
       // Refraction is rendered below.
     }
 
     this.renderDuckRefraction(renderer, camera);
 
-    // 更新分辨率 uniform
+    // Pass the current canvas dimensions to screen-space refraction.
     const canvas = renderer.domElement;
     this.resolution.set(canvas.width, canvas.height);
 
-    // 确保折射纹理尺寸匹配屏幕
+    // Keep the offscreen texture aligned with the main canvas.
     if (
       this.duckRefractionTex.width !== canvas.width ||
       this.duckRefractionTex.height !== canvas.height
@@ -319,7 +322,7 @@ export class Renderer {
       this.duckRefractionTex.texture;
     this.waterMaterial.uniforms["resolution"].value = this.resolution;
 
-    // 更新其他材质
+    // Update the pool and legacy sphere material uniforms.
     this.sphereMaterial.uniforms["water"].value = water.textureA.texture;
     this.sphereMaterial.uniforms["sphereCenter"].value = this.sphereCenter;
     this.sphereMaterial.uniforms["sphereRadius"].value = this.sphereRadius;
@@ -328,7 +331,7 @@ export class Renderer {
     this.cubeMaterial.uniforms["sphereCenter"].value = this.sphereCenter;
     this.cubeMaterial.uniforms["sphereRadius"].value = this.sphereRadius;
 
-    // 渲染主场景
+    // Draw the full scene.
     renderer.render(this.scene, camera);
   }
 }

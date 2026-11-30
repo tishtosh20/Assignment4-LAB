@@ -1,3 +1,7 @@
+/**
+ * Floating-object physics adapted from idootop/webgl2-water.
+ * Retains gravity, buoyancy, drag, pointer repulsion, and water displacement.
+ */
 import * as THREE from "three";
 import type { Water } from "./Water";
 import { InputManager, MODE_MOVE_SPHERE } from "./InputManager";
@@ -24,7 +28,7 @@ export class PhysicsEngine {
     seconds: number,
     water: Water,
     inputManager: InputManager,
-    renderer: THREE.WebGLRenderer
+    renderer: THREE.WebGLRenderer,
   ) {
     if (inputManager.mode === MODE_MOVE_SPHERE) {
       this.velocity.set(0, 0, 0);
@@ -33,7 +37,7 @@ export class PhysicsEngine {
       const waterInfo = water.getWaterAt(
         renderer,
         this.center.x,
-        this.center.z
+        this.center.z,
       );
       const waterHeight = waterInfo.height;
 
@@ -41,8 +45,8 @@ export class PhysicsEngine {
         0,
         Math.min(
           1,
-          (waterHeight + this.radius - this.center.y) / (2 * this.radius)
-        )
+          (waterHeight + this.radius - this.center.y) / (2 * this.radius),
+        ),
       );
 
       const buoyancyFactor = 1.0 / (1.0 - this.sphereFloatRatio);
@@ -66,7 +70,7 @@ export class PhysicsEngine {
           const force = distVec
             .normalize()
             .multiplyScalar(
-              pushStrength * (1.0 - dist / influenceRadius) * seconds
+              pushStrength * (1.0 - dist / influenceRadius) * seconds,
             );
           this.velocity.add(force);
         }
@@ -77,7 +81,7 @@ export class PhysicsEngine {
           .clone()
           .normalize()
           .multiplyScalar(
-            percentUnderWater * seconds * this.velocity.dot(this.velocity)
+            percentUnderWater * seconds * this.velocity.dot(this.velocity),
           );
         this.velocity.sub(drag);
       }
@@ -115,7 +119,7 @@ export class PhysicsEngine {
       this.oldCenter,
       this.center,
       this.radius,
-      this.sphereImpactStrength
+      this.sphereImpactStrength,
     );
     this.oldCenter.copy(this.center);
   }

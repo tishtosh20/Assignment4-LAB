@@ -1,3 +1,4 @@
+/** Surface/refraction/pool GLSL shaders adapted from idootop/webgl2-water. */
 import { helperFunctions } from "./common";
 
 export const waterVertexShader = `
@@ -64,12 +65,12 @@ export const waterFragmentShader =
     float fresnel;
     
     if (dot(incomingRay, normal) < 0.0) {
-      /* 水面上方 (Above Water) */
+      /* Above the water surface. */
       reflectedRay = reflect(incomingRay, normal);
       refractedRay = refract(incomingRay, normal, IOR_AIR / IOR_WATER);
       fresnel = mix(0.25, 1.0, pow(1.0 - dot(normal, -incomingRay), 3.0));
     } else {
-      /* 水面下方 (Below Water) */
+      /* Below the water surface. */
       normal = -normal;
       reflectedRay = reflect(incomingRay, normal);
       refractedRay = refract(incomingRay, normal, IOR_WATER / IOR_AIR);
@@ -82,24 +83,24 @@ export const waterFragmentShader =
     if (length(refractedRay) > 0.001) {
        refractedColor = getSurfaceRayColor(position, refractedRay, abovewaterColor);
 
-       // --- 鸭子折射 (Refraction) ---
-       // 只有当存在折射光线时才计算
-       // 1. 计算当前像素的屏幕坐标 (0-1)
+       // Refraction of floating models.
+       // Only sample models when a refracted ray exists.
+       // Map the current fragment to screen coordinates (0..1).
        vec2 screenUV = gl_FragCoord.xy / resolution;
        
-       // 2. 根据法线进行偏移 (Screen Space Refraction)
+       // Offset the lookup using the water normal.
        // Use aspect-correct offset strength
        vec2 refractionUV = screenUV - (normal.xz * vec2(0.05, 0.05 * resolution.x / resolution.y)); 
        
-       // 3. 采样之前渲染好的鸭子纹理
+       // Sample the previously rendered model texture.
        vec4 duckSample = texture2D(duckRefraction, refractionUV);
        
-       // 4. 混合：如果纹理有内容 (alpha > 0)，则覆盖射线追踪的墙壁颜色
-       // 这样我们就能看到被水扭曲的鸭子身体
+       // Composite model pixels over the ray-traced pool color using their alpha.
+       // This makes submerged models appear distorted by the surface.
        refractedColor = mix(refractedColor, duckSample.rgb, duckSample.a);
        
     } else {
-       fresnel = 1.0; // 全反射
+       fresnel = 1.0; // Total internal reflection.
     }
     
     gl_FragColor = vec4(mix(refractedColor, reflectedColor, fresnel), 1.0);

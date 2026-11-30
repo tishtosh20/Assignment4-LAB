@@ -1,71 +1,120 @@
-# Moonlit Water — Assignment 4
+# Moonlit Water — Assignment 4: Collaboration
 
-An interactive water scene adapted from idootop's WebGL2 Water project, with moonlit colors and repeating moon tiles. The project uses the Assignment 4 template's Node.js server and Vite client setup.
+A shared moonlit pool for two people. Visitors join through an invite link, make ripples, add ducks/donuts/paper boats, and push or drag each other's objects. The browser renders the water with Three.js; a Node.js WebSocket server keeps participants in the same session and shares their interactions.
 
 ## Run locally
 
-Install dependencies once with `npm install`. Open two terminals in the project folder:
+Run these commands from the repository's main folder:
 
-- `npm run server` starts the Node.js WebSocket server on port 3000.
-- `npm run client` starts the website. Open the address printed by Vite.
+```bash
+npm install
+npm run server
+```
 
-Restart the server after editing its code; Vite reloads client changes automatically.
+In a second terminal:
 
-## Where the code lives
+```bash
+npm run client
+```
 
-- `source/server/main.js`: starts the server, accepts connections, parses JSON, and handles message types.
-- `source/client/src/network.ts`: connects the browser to the server and handles connection events and incoming messages.
-- `source/client/src/main.ts`: starts the water application and the network connection.
-- `source/client/src/app.ts`: water interactions and animation.
-- `source/client/src/shaders/`: water appearance, simulation, and lighting.
-- `source/client/public/`: textures and models.
+Open the address printed by Vite. Use **Copy invite link** to open the same session in another browser/private window. Opening the website without the session code creates a different room. Restart the server after editing server code; Vite reloads client changes automatically.
 
-`source/client/main.jsx` and `index-template.html` are retained template examples, not the active water entry point.
+## Controls and collaboration
 
-## Current message flow
+- Press and drag on the water to create ripples and water-swipe sounds.
+- Hover near objects to push them using the original duck physics.
+- Click a model preview to add it to the shared water; drag the preview to rotate it.
+- Both people can drag any floating object. The first grab holds the object until release, preventing competing drags.
+- Each session admits two browser connections and up to 12 objects. A third visitor sees **Session full**.
+- The panel shows connection status and an invite link. **Play music** enables looping background music, with a separate pause control.
 
-1. The browser opens a WebSocket connection.
-2. The server checks the session code in the connection URL, admits up to two sockets to that room, and sends a `welcome` message. A third socket receives `session_full` and is closed.
-3. The browser sends `{ "type": "hello" }` after connecting.
-4. The server logs that the client confirmed the connection.
+Each tab counts as one participant; there are no accounts. Leaving removes objects added by that connection and releases its drag locks. The initial duck belongs to the pool. Empty rooms are deleted; restarting the server resets in-memory sessions.
 
-Local clicks and drags now send `{ "type": "ripple", "x": 0.2, "z": 0.8 }`, where x and z are fractions of the pool between 0 and 1. The server validates and forwards each ripple only to the other browser in the same session, excluding its creator. Receiving browsers convert the position to their own pool dimensions and add the ripple without sending it again.
+## Code map
 
-To try sharing locally, run both commands above and open the client URL. The page creates a session URL and shows a connection panel. Copy the invite link into a second browser window (opening the bare URL again creates a separate room). Click the water away from floating objects in either window. Both windows should show the disturbance at the same relative pool position.
+| File                                                          | Responsibility                                                                                    |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `source/server/main.js`                                       | Room admission, message validation, object state, drag locks, and physics-host election           |
+| `source/client/src/main.ts`                                   | Starts the scene/UI/audio and connects network callbacks                                          |
+| `source/client/src/network.ts`                                | WebSocket connection, invite panel, status, and message transport                                 |
+| `source/client/src/sharedTypes.ts`                            | Browser message and object-state definitions                                                      |
+| `source/client/src/app.ts`                                    | Scene setup, resizing, input callbacks, and animation loop                                        |
+| `source/client/src/core/InputManager.ts`                      | Pointer hit testing, dragging, hover positions, and swipe detection                               |
+| `source/client/src/core/SharedObjects.ts`                     | Loads shared models, applies snapshots, runs host physics, and smooths rendering                  |
+| `source/client/src/core/Physics.ts`                           | Original floating-object buoyancy, gravity, viscosity, pointer repulsion, and wall/floor response |
+| `source/client/src/core/Water.ts`                             | GPU water simulation and surface sampling                                                         |
+| `source/client/src/core/Renderer.ts`                          | Pool, lighting, reflections/refraction, and offscreen rendering                                   |
+| `source/client/src/shaders/`                                  | GLSL water simulation and appearance                                                              |
+| `source/client/src/modelPanel.ts`                             | Interactive 3D object picker                                                                      |
+| `source/client/src/backgroundMusic.ts` / `waterSwipeSound.ts` | Local music and shared swipe-event playback                                                       |
+| `source/client/public/`                                       | Model, image, and audio assets                                                                    |
 
-Each room allows two browser connections, not two authenticated identities; each tab uses one slot. The panel shows 1/2 or 2/2 connected. A third visitor sees a full-session message and can retry after someone leaves or start a new pool. Disconnecting releases a slot; a heartbeat also removes broken connections. Empty rooms are deleted. Rooms are held in memory and reset when the server restarts; refresh to reconnect.
+`source/client/main.jsx` and `index-template.html` are retained class-template examples. The active page is `source/client/index.html`, which loads `src/main.ts`.
 
-Ripple actions and object positions are shared; exact wave states are not synchronized. The Render server URL is configured in `source/client/.env.production`. Localhost invite links work only on the same computer; use the published GitHub Pages session link for separate laptops. Final published deployment must still be tested across devices.
+## How messages work
 
-### Check the two-person limit
+1. The page reads or generates a `?session=...` code and opens a WebSocket connection carrying that code.
+2. The server validates the code, admits at most two clients, and sends a welcome message, participant count, physics role, and object snapshot.
+3. A local water interaction renders immediately and sends a JSON message such as `{ "type": "ripple", "x": 0.2, "z": 0.8 }`. Positions use fractions of the pool so different window sizes share the same relative location.
+4. The server forwards the ripple/swipe to the partner, excluding the creator to avoid duplicate playback. Received events are applied without being sent back again.
+5. Object add/grab/move/release requests are validated by the server. The server broadcasts the approved object state to both clients.
 
-1. Open the website and copy its invite URL into a second window: both show 2/2.
-2. Open that exact URL in a third window: it shows Session full.
-3. Close one admitted window, then retry in the third: it joins.
-4. Start a new pool: its ripples stay separate from the first session.
+The main messages are `ripple`, `pointer`, `water_swipe`, `add_object`, `grab_object`, `move_object`, `release_object`, and `physics_frame`. Server replies include `welcome`, `presence`, `objects`, `physics_role`, and full/invalid-session errors.
 
-## Hosting setup
+### Shared floating physics
 
-The server is hosted at https://assignment4-lab.onrender.com/. `source/client/.env.production` sets `VITE_SERVER_URL=wss://assignment4-lab.onrender.com/` for production builds. The GitHub Pages workflow builds the client with the repository name as its base path. Texture images and GLB model paths use that base. Local development still connects to `ws://127.0.0.1:3000/`. After pushing these files, verify the GitHub Pages deployment and share its session invite URL (not the Render server URL).
+One visible browser runs the original `PhysicsEngine` for each float and sends motion at up to 20 updates per second. Both users' hover positions reach that physics host. The other browser follows server-approved motion rather than calculating a competing result. Display interpolation smooths incoming updates.
 
-## Resources and process
+The server changes the physics host when needed. An **epoch** identifies the current host assignment, and each drag increments an object's **revision**. Old-host or stale-revision physics frames are rejected; physics cannot move an object while someone holds it. A heartbeat removes broken connections and frees their slots.
 
-- [Assignment 4 template](https://github.com/PUDT3101C-Fall2026/assignment-4-template): initial client/server structure.
-- [idootop WebGL2 Water](https://github.com/idootop/webgl2-water): water scene, shaders, and simulation.
-- [Evan Wallace WebGL Water](https://github.com/evanw/webgl-water): original project underlying the adaptation.
-- OpenAI Codex: setup guidance, lighting and tile edits, and the client/server connection, shared ripple events, and two-person sessions. Example requests included “fix the moon back to sky” and “I need all the server stuff to be in a good readable way so that my professor can grade it.”
+Object motion is shared, but the exact water height field is simulated separately in each browser. Small differences in waves and network delay are possible. If neither browser is actively rendering, motion can pause until a visible browser resumes.
 
-Add the moon tile image's source/credit and any other resources used before submission.
+## Sound and appearance
 
+Music starts only after clicking its control. Swipe audio is unlocked by the visitor's first click/tap/key interaction, then plays for deliberate local/partner swipes. Hovering and holding still are silent. Music is local and not synchronized; swipe playback has a cooldown and an overlap limit.
 
-## Click to add shared objects
+Current volume settings are `music.volume = 0.4` in `backgroundMusic.ts` and `gain.gain.value = 0.1` in `waterSwipeSound.ts`. The panel styles are in the corresponding CSS files. Moonlit water colors/highlights and tile repetition are in the shader files.
 
-The pool starts with one shared duck. Click a 3D preview to add a duck, donut, or paper boat. Each click creates a new object, up to 12 per room. Drag a preview to rotate it without adding. Both users can drag any object in the water; the server grants the first grab until release. Positions, buoyancy, drifting, and surface tilt are shared. One visible browser samples its water simulation and publishes object motion at up to 20 updates per second; the server validates those updates and forwards them to both users. Moving an object disturbs each browser's water.
+## Publishing
 
-`modelPanel.ts` creates previews and add requests; `sharedTypes.ts` defines messages; `core/SharedObjects.ts` loads and places shared models; `core/InputManager.ts` handles dragging; `network.ts` exchanges messages; `source/server/main.js` stores room objects, validates positions, and enforces drag locks. Late joiners receive an object snapshot. Leaving removes objects added by that connection and releases its locks. The starter duck remains until the room empties. Exact wave states are not synchronized, so the elected browser supplies the common object motion.
+- **Server:** [Render service](https://assignment4-lab.onrender.com/), using `npm install` and `npm run server`.
+- **Website:** GitHub Pages, deployed by the template's `.github/workflows/deploy.yml` after pushing to `main`.
+- `source/client/.env.production` supplies the public `wss://assignment4-lab.onrender.com/` address. It is not a secret. Local development uses `ws://127.0.0.1:3000/`.
+- Image/model/audio paths include Vite's base path so they work under the GitHub Pages repository folder.
 
-## Original duck physics with shared objects
+Share the **published website's invite URL**, not the Render server URL. A localhost invite only works on the same computer.
 
-`SharedObjects.ts` now uses an actual `PhysicsEngine` instance per object rather than a substitute spring/slope animation. That is the original `Physics.ts` implementation: gravity, submerged-volume buoyancy, viscosity, wall/floor bounce, water displacement (radius 0.25, impact strength 0.04), and cursor repulsion. Hovering near a float pushes it without clicking, as in the original demo. Both participants' cursor positions are sent to the physics host. Models turn toward their velocity and use the original visual offset.
+## Checks and formatting
 
-One elected visible browser runs physics and sends motion through the server to both users. Drag locks and revisions prevent physics from overriding a grab. A released object resumes the original physics. The host changes when needed; exact water fields remain local. Server v2 must be restarted after this update. A client connected to an older server shows an explicit restart message rather than silently leaving floats static.
+```bash
+npm run check
+npm run build
+```
+
+`check` runs TypeScript checking and Node's server syntax check. `tsconfig.json` and `vite-env.d.ts` provide the browser/Vite types used by `import.meta.env`. `.prettierrc.json` defines consistent formatting; the workspace settings use the installed Prettier extension when saving code.
+
+Manual test checklist:
+
+1. Open the same published invite URL in two browsers; both show **2/2 connected**.
+2. Make ripples and add an object from either browser; verify both receive the action.
+3. Drag, release, and hover-push an object from both users; verify shared movement.
+4. Try grabbing the same object at once; only one drag should control it.
+5. Open a third client in that session; verify the full-session message.
+6. Close the physics host; verify the remaining person can still interact.
+7. Check music play/pause and swipe audio after each visitor interacts once.
+
+## References and process
+
+- [Assignment 4 template](https://github.com/PUDT3101C-Fall2026/assignment-4-template): initial Vite/Node/WebSocket structure and publishing workflow.
+- [idootop WebGL2 Water](https://github.com/idootop/webgl2-water): starting Three.js pool, water simulation, rendering/shaders, original duck physics, and bundled assets. Source headers distinguish these adaptations from the collaboration code.
+- [Evan Wallace WebGL Water](https://github.com/evanw/webgl-water): original water demo underlying the adaptation.
+- **OpenAI Codex:** assisted with setup, debugging, moonlit appearance, shared ripples/objects, two-person sessions, audio, deployment configuration, formatting, and documentation. Example prompts: “connect the water code so both clients can see each others ripples,” “fix it so the objects float and move with the water again but both users can still drag them,” and “format all my code and add comments properly.”
+
+### Asset credits
+
+- **Added 3D models:** sourced from Sketchfab. Individual model-page links, creator names, and license details still need to be added for the donut and paper boat (and any other retained downloads).
+- **Background music:** instrumental version of “Moonlight on the River” by Mac DeMarco, used as `background-music.mp3`. The specific recording/source link has not been documented. The project author has not obtained permission to use or redistribute this recording.
+- **Water-swipe effects:** recordings described by the project author as free to use, saved as `water-swipe(1).mp3` and `water-swipe(2).mp3`. Original source links, creators, and license terms have not yet been recorded.
+- **Moon tile:** `moon-tile.png` was found on Pinterest. The original image creator, source page, and license/permission details are unknown.
+
+Unused flamingo/hot-dog/moon files remain in `public/` from earlier experiments and are not loaded by the current picker.

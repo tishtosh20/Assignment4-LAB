@@ -1,0 +1,27 @@
+/* Local audio toggle, positioned clear of the model and invitation panels. */
+#music-toggle {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 10000;
+  padding: 8px 12px;
+  border: 1px solid #a9c9ee77;
+  border-radius: 0;
+  background: #101b30ed;
+  color: #edf3ff;
+  font:
+    11px/1.4 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+#music-toggle:hover {
+  background: #263c5c;
+}
+#music-toggle:focus-visible {
+  outline: 2px solid #c0daff;
+  outline-offset: 3px;
+}
+#music-toggle:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}

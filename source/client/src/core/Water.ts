@@ -1,3 +1,7 @@
+/**
+ * GPU water simulation adapted from idootop/webgl2-water, based on Evan Wallace.
+ * Two render textures alternate between reading old state and writing new state.
+ */
 import * as THREE from "three";
 import { commonVertexShader } from "../shaders/common";
 import {
@@ -90,6 +94,7 @@ export class Water {
     this.scene.add(this.mesh);
   }
 
+  /** Send physical pool dimensions to all passes so ripples keep their shape. */
   updateDimensions(width: number, length: number) {
     this.poolWidth = width;
     this.poolLength = length;
@@ -104,7 +109,7 @@ export class Water {
   private renderTo(
     renderer: THREE.WebGLRenderer,
     material: THREE.ShaderMaterial,
-    uniforms: Record<string, any>
+    uniforms: Record<string, any>,
   ) {
     this.mesh.material = material;
 
@@ -122,6 +127,7 @@ export class Water {
     this.swap();
   }
 
+  /** The newly written texture becomes the next pass's input (ping-pong rendering). */
   private swap() {
     const temp = this.textureA;
     this.textureA = this.textureB;
@@ -133,7 +139,7 @@ export class Water {
     x: number,
     y: number,
     radius: number,
-    strength: number
+    strength: number,
   ): void {
     // Pass -1..1 coordinates
     const nx = x / (this.poolWidth / 2);
@@ -152,7 +158,7 @@ export class Water {
     oldCenter: THREE.Vector3,
     newCenter: THREE.Vector3,
     radius: number,
-    strength: number
+    strength: number,
   ): void {
     // Normalize coordinates -1..1 for center passing
     const scaleX = this.poolWidth / 2;
@@ -175,11 +181,12 @@ export class Water {
     });
   }
 
+  /** Move heights/velocities toward neighboring samples and damp the waves. */
   stepSimulation(renderer: THREE.WebGLRenderer): void {
     this.renderTo(renderer, this.updateMaterial, {
       delta: new THREE.Vector2(
         1 / this.textureA.width,
-        1 / this.textureA.height
+        1 / this.textureA.height,
       ),
     });
   }
@@ -188,7 +195,7 @@ export class Water {
     this.renderTo(renderer, this.normalMaterial, {
       delta: new THREE.Vector2(
         1 / this.textureA.width,
-        1 / this.textureA.height
+        1 / this.textureA.height,
       ),
     });
   }
@@ -196,10 +203,11 @@ export class Water {
   // Buffer for reading pixel data
   private readBuffer = new Float32Array(4);
 
+  /** Read one surface sample for the original floating-object buoyancy calculation. */
   getWaterAt(
     renderer: THREE.WebGLRenderer,
     x: number,
-    z: number
+    z: number,
   ): { height: number; normal: THREE.Vector3 } {
     // x, z are world coordinates centered at 0,0
     // Map to 0..1 UV coordinates
@@ -219,7 +227,7 @@ export class Water {
       py,
       1,
       1,
-      this.readBuffer
+      this.readBuffer,
     );
 
     const height = this.readBuffer[0];
