@@ -1,0 +1,144 @@
+/* Quiet cerulean panel palette; low-contrast borders and a restrained pixel moon. */
+.moon-panel {
+  --moon-ink: #c5d6dc;
+  --moon-muted: #8ba5af;
+  --moon-border: #6d94a04d;
+  color: var(--moon-ink);
+  border: 1px solid var(--moon-border);
+  border-radius: 0;
+  background: #081e28e8;
+  box-shadow: 0 4px 18px #0000001a;
+  font:
+    11px/1.45 "Courier New",
+    monospace;
+}
+.moon-panel[hidden],
+.panel-reopen[hidden] {
+  display: none !important;
+}
+.panel-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 22px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #7898a12b;
+  position: relative;
+  z-index: 2;
+}
+.moon-panel .panel-heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: #c9dce2;
+  font:
+    normal 10px/1.2 "Courier New",
+    monospace;
+  letter-spacing: 0.2px;
+  text-align: left;
+  text-transform: none;
+  text-shadow: none;
+}
+.pixel-moon {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  color: #a8cbd5;
+  filter: drop-shadow(0 0 1px #8cb8c633);
+}
+.pixel-moon::before {
+  content: "";
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  box-shadow:
+    4px 0,
+    6px 0,
+    2px 2px,
+    4px 2px,
+    0 4px,
+    2px 4px,
+    0 6px,
+    2px 6px,
+    2px 8px,
+    4px 8px,
+    8px 8px,
+    4px 10px,
+    6px 10px,
+    8px 10px;
+}
+.moon-panel .panel-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #a7bec6;
+  font: normal 16px/1 monospace;
+  cursor: pointer;
+}
+.moon-panel .panel-close:hover {
+  background: #7496a015;
+  box-shadow: none;
+}
+.panel-reopen {
+  position: fixed;
+  z-index: 10000;
+  padding: 8px 10px;
+  border: 1px solid #6d94a04d;
+  border-radius: 0;
+  background: #081e28e8;
+  color: #a7bec6;
+  box-shadow: none;
+  font:
+    normal 10px/1.4 "Courier New",
+    monospace;
+  letter-spacing: 0.2px;
+  text-transform: none;
+  cursor: pointer;
+}
+.panel-reopen-left {
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.panel-reopen-right {
+  right: 12px;
+  top: 12px;
+}
+.moon-panel button:focus-visible,
+.moon-panel input:focus-visible,
+.moon-panel a:focus-visible,
+.panel-reopen:focus-visible {
+  outline: 1px solid #a6ccd7;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .panel-reopen-left {
+    left: 8px;
+  }
+  .panel-reopen-right {
+    right: 8px;
+    top: 8px;
+  }
+}
+
+.moon-panel button,
+.panel-reopen {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .moon-panel button,
+  .panel-reopen {
+    transition: none;
+  }
+}

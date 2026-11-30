@@ -1,3 +1,4 @@
+import { addPanelControls } from "./panelControls";
 /** Browser connection: session invitations, status, and shared JSON messages. */
 import type { SharedFloat, ObjectAction } from "./sharedTypes";
 // Only sockets admitted by the server may send shared interactions.
@@ -10,7 +11,7 @@ function createSessionPanel(session: string) {
   panel.setAttribute("aria-label", "Shared pool session");
 
   const title = document.createElement("strong");
-  title.textContent = "Moonlit pool · two people";
+  title.textContent = "Shared pool";
   const status = document.createElement("p");
   status.setAttribute("role", "status");
   status.textContent = "Connecting…";
@@ -46,6 +47,7 @@ function createSessionPanel(session: string) {
   newSession.href = newURL.href;
   newSession.textContent = "Start a new pool";
   panel.append(title, status, label, copy, retry, newSession);
+  addPanelControls(panel, title, "Session", "right");
   panel.title = `Session: ${session}`;
   document.body.append(panel);
   return (text: string) => {

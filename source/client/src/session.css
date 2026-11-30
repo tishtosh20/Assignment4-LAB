@@ -1,61 +1,59 @@
-/* Session status/invite controls; constrained width keeps the pool accessible. */
+/* Invitation layout shares its chrome/colors with the 3D object picker. */
 #session-panel {
   position: fixed;
   top: 12px;
   right: 12px;
   z-index: 10000;
   box-sizing: border-box;
-  width: min(260px, calc(100vw - 136px));
+  width: min(260px, calc(100vw - 144px));
   max-height: calc(100dvh - 72px);
   overflow: auto;
-  padding: 11px;
-  border: 1px solid #a9c9ee55;
-  border-radius: 0;
-  background: #101b30e8;
-  color: #edf3ff;
-  font:
-    11px/1.45 system-ui,
-    sans-serif;
+  padding: 10px;
 }
 #session-panel p {
   margin: 8px 0 12px;
+  color: #b8cfd7;
 }
 #session-panel label {
   display: block;
+  color: var(--moon-muted);
 }
 #session-panel input {
   box-sizing: border-box;
   width: 100%;
   margin: 6px 0 10px;
   padding: 7px;
-  border: 1px solid #a9c9ee55;
+  border: 1px solid #6d94a033;
   border-radius: 0;
-  background: #060e1d;
-  color: inherit;
+  background: #06192399;
+  color: #b5cbd3;
+  font: inherit;
 }
-#session-panel button {
+#session-panel > button {
   margin: 0 6px 8px 0;
   padding: 7px 9px;
-  border: 1px solid #a9c9ee77;
+  border: 1px solid #7898a144;
   border-radius: 0;
-  background: #263c5c;
+  background: #53798712;
   color: inherit;
+  font: inherit;
   cursor: pointer;
+  box-shadow: none;
+}
+#session-panel > button:hover {
+  background: #7898a122;
+  box-shadow: none;
 }
 #session-panel a {
   display: block;
-  color: #c0daff;
-}
-
-#session-panel button,
-#session-panel input {
-  font: inherit;
+  color: #9abdc9;
+  text-underline-offset: 3px;
 }
 @media (max-width: 600px) {
   #session-panel {
     top: 8px;
     right: 8px;
-    width: calc(100vw - 120px);
-    padding: 9px;
+    width: calc(100vw - 128px);
+    padding: 8px;
   }
 }

@@ -1,4 +1,4 @@
-/* Compact 3D picker. Preview card sizing also determines the scissor rectangles. */
+/* Scissor rendering uses these preview rectangles; hidden panels skip rendering. */
 #model-panel {
   position: fixed;
   left: 12px;
@@ -6,22 +6,9 @@
   transform: translateY(-50%);
   z-index: 10000;
   box-sizing: border-box;
-  width: 104px;
+  width: 112px;
   max-height: calc(100dvh - 24px);
   padding: 8px;
-  border: 1px solid #bcd5f044;
-  border-radius: 0;
-  background: #101b30ed;
-  color: #edf3ff;
-  font:
-    11px/1.35 Georgia,
-    serif;
-}
-#model-panel h2 {
-  margin: 0 0 7px;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 500;
 }
 #model-panel .model-panel-canvas {
   position: absolute;
@@ -35,23 +22,21 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
-  margin: 0 0 6px;
+  margin: 0 0 7px;
   padding: 3px 3px 6px;
-  border: 1px solid #ffffff22;
+  border: 1px solid #7b9aa222;
   border-radius: 0;
-  background: #ffffff08;
+  background: #8eb8c105;
   color: inherit;
   font: inherit;
   text-align: center;
   cursor: pointer;
+  box-shadow: none;
 }
 #model-panel .model-card:hover {
-  background: #ffffff15;
-  border-color: #c0daff66;
-}
-#model-panel .model-card:focus-visible {
-  outline: 2px solid #c0daff;
-  outline-offset: 2px;
+  background: #8eb8c110;
+  border-color: #8eb8c14d;
+  box-shadow: none;
 }
 #model-panel .model-preview {
   position: relative;
@@ -64,6 +49,8 @@
 }
 #model-panel .model-name {
   display: block;
+  font-size: 10px;
+  text-shadow: none;
 }
 #model-panel .model-loading {
   position: absolute;
@@ -73,15 +60,21 @@
   font-size: 9px;
 }
 #model-panel .model-panel-hint {
-  margin: 3px 0 0;
-  color: #becfe3;
+  margin: 4px 0 0;
+  color: var(--moon-muted);
   text-align: center;
   font-size: 9px;
 }
 @media (max-width: 600px) {
   #model-panel {
     left: 8px;
-    width: 92px;
+    width: 100px;
     padding: 6px;
+  }
+  #model-panel .panel-titlebar {
+    gap: 3px;
+  }
+  #model-panel .panel-heading {
+    letter-spacing: 0;
   }
 }

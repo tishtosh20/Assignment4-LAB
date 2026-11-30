@@ -1,3 +1,4 @@
+import "./panels.css";
 /** Starts the water scene, interface, audio, and WebSocket callbacks. */
 import { createWaterSwipeSound } from "./waterSwipeSound";
 import "./backgroundMusic.css";

@@ -118,3 +118,7 @@ Manual test checklist:
 - **Moon tile:** `moon-tile.png` was found on Pinterest. The original image creator, source page, and license/permission details are unknown.
 
 Unused flamingo/hot-dog/moon files remain in `public/` from earlier experiments and are not loaded by the current picker.
+
+## Moon panel controls
+
+Both panels share the moonlit pixel styling in `panels.css` and the hide/reopen behavior in `panelControls.ts`. The corner × hides only that panel. A small Objects/Session button restores it; hiding the invitation panel does not disconnect the visitor. The 3D preview renderer pauses while its panel is hidden. Close/reopen controls support keyboard focus and Escape.

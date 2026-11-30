@@ -1,3 +1,4 @@
+import { addPanelControls } from "./panelControls";
 /** Three interactive model previews; clicking requests an object from the server. */
 import * as THREE from "three";
 import type { FloatType } from "./sharedTypes";
@@ -10,8 +11,9 @@ export function createModelPanel(addObject: (kind: FloatType) => void) {
   panel.id = "model-panel";
   panel.setAttribute("aria-label", "3D object previews");
   const heading = document.createElement("h2");
-  heading.textContent = "Pool objects";
+  heading.textContent = "Objects";
   panel.append(heading);
+  addPanelControls(panel, heading, "Objects", "left");
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
@@ -148,7 +150,11 @@ export function createModelPanel(addObject: (kind: FloatType) => void) {
   let previousTime = 0;
   function draw(time: number) {
     requestAnimationFrame(draw);
-    if (document.hidden || time - previousTime < 33) return;
+    if (document.hidden || panel.hidden) {
+      previousTime = time;
+      return;
+    }
+    if (time - previousTime < 33) return;
     const delta = previousTime
       ? Math.min((time - previousTime) / 1000, 0.1)
       : 0;
@@ -172,7 +178,7 @@ export function createModelPanel(addObject: (kind: FloatType) => void) {
       preview.camera.aspect = rect.width / rect.height;
       preview.camera.updateProjectionMatrix();
       if (!reducedMotion.matches && !preview.dragging)
-        preview.turntable.rotation.y += delta * 0.35;
+        preview.turntable.rotation.y += delta * 0.12;
       renderer.render(preview.scene, preview.camera);
     }
   }
