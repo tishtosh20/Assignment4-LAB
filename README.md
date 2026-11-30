@@ -143,3 +143,7 @@ Unused flamingo/hot-dog/moon files remain in `public/` from earlier experiments 
 ## Moon panel controls
 
 Both panels share the moonlit pixel styling in `panels.css` and the hide/reopen behavior in `panelControls.ts`. The corner × hides only that panel. A small Objects/Session button restores it; hiding the invitation panel does not disconnect the visitor. The 3D preview renderer pauses while its panel is hidden. Close/reopen controls support keyboard focus and Escape.
+
+## Add-item sound
+
+Each model selection pauses and rewinds the add-item recording before playing it again. The supplied `add-item.mp3` contained a QuickTime movie rather than MP3 audio, so its soundtrack was converted to `add-item.m4a` for the browser. The original file is retained but not loaded. The menu sound uses volume 0.4 in `modelPanel.ts`. Include the recording source in the asset credits.

@@ -7,7 +7,12 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 // Preview scenes share one renderer. Clicking requests a shared pool object.
 export function createModelPanel(addObject: (kind: FloatType) => void) {
   let connected = false;
+  // Sound played when selecting an object from the menu.
+  const addItemSound = new Audio(import.meta.env.BASE_URL + "add-item.m4a");
+  addItemSound.volume = 0.4;
+  addItemSound.preload = "auto";
   const panel = document.createElement("aside");
+  // making da panel
   panel.id = "model-panel";
   panel.setAttribute("aria-label", "3D object previews");
   const heading = document.createElement("h2");
@@ -61,7 +66,7 @@ export function createModelPanel(addObject: (kind: FloatType) => void) {
     panel.append(card);
 
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x7182a5, 2.5));
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x7182a5, 0));
     const key = new THREE.DirectionalLight(0xfff2db, 3);
     key.position.set(3, 5, 4);
     scene.add(key);
@@ -91,6 +96,15 @@ export function createModelPanel(addObject: (kind: FloatType) => void) {
         return;
       }
       if (slot.dataset.loaded !== "true") return;
+      // Restart the short sound for every model selection.
+      addItemSound.pause();
+      addItemSound.currentTime = 0;
+      void addItemSound.play().catch((error: unknown) => {
+        // A new click can interrupt playback that is still starting.
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
+        console.warn("Add-item sound could not play:", error);
+      });
       addObject(item.kind);
       hint.textContent = "Added — both people can drag it";
     });
