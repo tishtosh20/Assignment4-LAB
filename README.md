@@ -108,7 +108,28 @@ Manual test checklist:
 - [Assignment 4 template](https://github.com/PUDT3101C-Fall2026/assignment-4-template): initial Vite/Node/WebSocket structure and publishing workflow.
 - [idootop WebGL2 Water](https://github.com/idootop/webgl2-water): starting Three.js pool, water simulation, rendering/shaders, original duck physics, and bundled assets. Source headers distinguish these adaptations from the collaboration code.
 - [Evan Wallace WebGL Water](https://github.com/evanw/webgl-water): original water demo underlying the adaptation.
-- **OpenAI Codex:** assisted with setup, debugging, moonlit appearance, shared ripples/objects, two-person sessions, audio, deployment configuration, formatting, and documentation. Example prompts: “connect the water code so both clients can see each others ripples,” “fix it so the objects float and move with the water again but both users can still drag them,” and “format all my code and add comments properly.”
+- **OpenAI Codex:** used throughout development for explanations, code generation and edits, debugging, testing, and documentation. Its contributions are described below.
+
+### AI disclosure
+
+I used OpenAI Codex as a coding assistant throughout this project.
+
+Codex helped combine the class assignment template with the existing Three.js water demo; implement shared ripples, two-person invite sessions, object creation and dragging; add sound and panel controls; configure the Render/GitHub Pages connection; and fix TypeScript configuration errors.
+
+#### Main prompts I used
+
+These are representative prompts from my development conversation, with spelling normalized for readability:
+
+- “How do I combine Assignment 4 and the WebGL2 water together?” — setup guidance and integration of the water scene with the class client/server structure.
+- “Help me connect the water webgl physics so both clients can see each other's ripples?” — sending normalized ripple positions through WebSockets and applying received events.
+- “How to add a session limit” — server-enforced room admission, invite URLs, and participant status.
+- “Can you walk me through making it so clicking a model in the panel adds it to the water and both users can move it?” — shared object snapshots and drag locks.
+- “Can you help me fix it so the objects float and move with the water again but both users can still drag them?” — shared floating physics and protection against conflicting drag/physics updates.
+- I made it make the README more descriptive so that the project is fully understandable in terms with the changes I made and the existing Water WebGL model.
+
+#### How AI helped with the physics
+
+    it helped me run checks to make sure that my development didnt keep breaking.
 
 ### Asset credits
 
